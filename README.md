@@ -1,6 +1,7 @@
 # NeuroPresence
 
 [![Tests](https://github.com/zain31197/NeuroPresence/actions/workflows/tests.yml/badge.svg)](https://github.com/zain31197/NeuroPresence/actions/workflows/tests.yml)
+[![Release](https://github.com/zain31197/NeuroPresence/actions/workflows/release.yml/badge.svg)](https://github.com/zain31197/NeuroPresence/actions/workflows/release.yml)
 
 Identity-preserving, latency-bounded neural face reenactment for consent-gated professional telepresence.
 
@@ -263,7 +264,18 @@ cd web && npm test                             # front-end tests
 
 The demonstration itself, what to show in what order and what to do when something goes wrong, is in [docs/DEMO_RUN_SHEET.md](docs/DEMO_RUN_SHEET.md); `rehearse_demo.py` runs each of its failure paths before the day.
 
-The same tests run on GitHub on every push and pull request (`.github/workflows/tests.yml`): the engine and server tests on a clean Linux machine and a clean Windows machine, and the web app's type check, tests and build. Those machines have no graphics card and no downloaded models, so the tests that need either skip themselves and say why; the rest must pass. That also checks that a fresh copy of the repository installs from `requirements.txt` alone.
+### CI/CD
+
+**Integration.** The same tests run on GitHub on every push and pull request (`.github/workflows/tests.yml`): the engine and server tests on a clean Linux machine and a clean Windows machine, and the web app's type check, tests and build. Those machines have no graphics card and no downloaded models, so the tests that need either skip themselves and say why; the rest must pass. That also checks that a fresh copy of the repository installs from `requirements.txt` alone. The Linux machine starts a silent PulseAudio server first: MediaPipe imports `sounddevice`, whose PortAudio will not start without one, as a desktop always has. Every green push to `main` keeps the built web app as an artifact.
+
+**Deployment.** NeuroPresence runs on the user's own graphics card and camera, and a face never leaves that computer, so there is no server to deploy to; a release is how it reaches a machine (`.github/workflows/release.yml`). Pushing a version tag runs every test again on clean Linux and Windows machines, and only if all pass builds the web app and publishes the application as a GitHub Release, with a SHA 256 checksum:
+
+```
+git tag fyp1-final
+git push origin fyp1-final
+```
+
+The release then appears under the repository's Releases, ready to install with the steps under Setup.
 
 `live.py` shows the camera with metrics on the left and the reenacted output on the right. With no face or more than one face in view, the output switches to the static enrolled frame. Add `--camera clip.mp4` to drive it from a file, and `--record out.mp4` to save the preview.
 

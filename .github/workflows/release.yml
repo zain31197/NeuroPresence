@@ -1,0 +1,71 @@
+# Deployment. NeuroPresence is a desktop application: it runs on the user's own graphics card and camera, and a face
+# never leaves that computer, so there is no server to deploy it to. A release is how it reaches a machine. When a
+# version tag is pushed (or this workflow is started by hand), every test runs again on clean Linux and Windows
+# machines; only if all of them pass is the web app built and the whole application packaged and published as a
+# GitHub Release, with a checksum, ready to install with the steps of the README.
+#
+# A release:   git tag fyp1-final && git push origin fyp1-final
+
+name: Release
+
+on:
+  push:
+    tags: ["v*", "fyp*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
+  package:
+    name: Package and publish
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npx vite build
+
+      - name: Package
+        # The source as committed, with the built web app beside it, so a machine needs Python and the model
+        # downloads but not Node.js. Models, weights and personal data are never in it: git does not hold them.
+        run: |
+          NAME="NeuroPresence-${GITHUB_REF_NAME}"
+          git archive --format=tar --prefix="$NAME/" HEAD | tar -x
+          cp -r web/dist "$NAME/web/dist"
+          zip -qr "$NAME.zip" "$NAME"
+          sha256sum "$NAME.zip" > "$NAME.zip.sha256"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: |
+            ${{ env.NAME }}.zip
+            ${{ env.NAME }}.zip.sha256
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$NAME.zip" "$NAME.zip.sha256" \
+            --title "NeuroPresence $GITHUB_REF_NAME" \
+            --notes "Built from commit $GITHUB_SHA after every test passed on clean Linux and Windows machines. Install with the README's steps: Python 3.12, the requirements, the model downloads, then python -m neuropresence.server --open."
