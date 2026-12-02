@@ -1116,6 +1116,53 @@ The report is 120 pages, the upper bound Zain set.
 - the draw.io diagrams of Chapter 5 to be redrawn for iteration 2: the virtual camera and microphone, the voice path, the database and accounts;
 - the meeting topics to be corrected, and the forms to be signed.
 
+**29 November 2026, all but the signatures done:**
+- **Supervisor:** approved the report (Zain asked him).
+- **Meeting topics:** confirmed by Zain.
+- **Screenshots, three of them:**
+  - the Overview, cropped above the account line;
+  - Your data;
+  - the Meet call, in the presenter's own mirrored preview, captioned as such.
+
+  The camera off screenshot was dropped at Zain's request, as FYP 2 scope; the mode itself stays in the report as built early.
+- **Diagrams:** Sana Ullah updated all eight in draw.io (Figures 4.1 and 5.1 to 5.7) and drew the new Figure 7.1, the camera off mode. They follow a written change list with the code's class and file names. Every "planned" part is gone; the enrolment activity diagram gained the liveness prompt and the five poses, which it had lacked since the mid.
+- **Counts:** brought to commit `d3d89b0`: 607 tests, 85 commits.
+- **Length:** still 120 pages.
+
+### 2 December 2026: tremble on our own camera, Kubuntu, and the presentation
+
+**Head tremble on real footage, measured on the current build.** The benchmark was run again on Zain's own camera recording, with the 8 bit layers that raised tremble on the studio sample clips from 1.03 to 1.06. Results are in `results/benchmark_own_camera_int8_windows_rtx5050.json`, at commit `d3d89b0`, on the RTX 5050:
+- tremble 0.86 of real video (0.91 with a frame of the recording as the picture, 0.81 with the enrolled picture);
+- flicker 0.33;
+- identity 0.94;
+- 30.8 ms to draw a frame;
+- 18.8 frames a second in the benchmark.
+
+On 14 October, before the 8 bit layers, the same recording gave tremble 0.86 too. So tremble meets its target on real camera footage and misses it only on the studio clips. The report and the slides now say so, with both figures.
+
+**Kubuntu.** Zain reported that everything has been tested on Kubuntu as well. The report and the slides no longer put Kubuntu in FYP 2. No Kubuntu figures are recorded here yet; the preflight log of that machine would be the evidence if the panel asks.
+
+**Frame rate wording.** At Zain's request, 22.0 frames a second against the target of 24 is called "almost met", always with its figures.
+
+**Presentation.** The FYP 1 final deck has twelve slides, in the style of the team's Business Research template, and follows the committee's six points. It was built with PowerPoint itself by `NeuroPresence_Final_Report/presentation/build_deck.ps1` (outside git).
+
+**CI/CD.** The FYP Committee clarified that every project must have a CI/CD pipeline on Git and GitHub, with automated testing and deployment, carried into FYP 2, and that the panel reads each member's contribution from the commit history.
+
+*Found.* GitHub Actions had been red on all 11 runs since the workflow was added on 21 November. We only saw it once the committee asked. The log archive gave two causes:
+- On Linux, every test that loads the tracker failed to import. MediaPipe imports `sounddevice`, and its PortAudio would not start without a sound server ("PulseAudio_Initialize: Can't connect to server"). A desktop always runs one; the CI machine has none.
+- On Windows, `test_another_person_cannot_start_a_session` expected no action at all. On a slower machine the first action can be shown for a moment before the refusal.
+
+*Fixed.*
+- `tests.yml` starts a silent PulseAudio daemon on Linux before the tests.
+- The test now accepts no action or the first one. Either way nothing is animated, which the rest of the test still holds.
+- `tests.yml` can be called by another workflow, and a green push to `main` keeps the built web app as an artifact for 30 days.
+
+*Deployment.* The new `.github/workflows/release.yml` handles deployment. NeuroPresence is a local desktop application, so deployment means a release. Pushing a tag `v*` or `fyp*` (or starting it by hand) runs the full tests on clean Linux and Windows machines. Only if they pass does it build the web app, zip the committed source with `web/dist` beside it, write a SHA 256 checksum and publish both as a GitHub Release.
+
+*Docs.* The README has a Release badge and a CI/CD section, and the report (Chapter 8, with lines in Chapters 7, 9 and 10 and the abbreviations) and slide 8 describe the pipeline. The report stays at 120 pages.
+
+*Checked locally.* Both workflow files parse, the changed test passes, and a clean clone passes 593 tests with 14 skipped. That the runs turn green on GitHub is still to be seen after the push.
+
 ### 29 November 2026: the live stream cut off by a numpy bool
 
 **Found** by Zain, while starting the engine to take the report's screenshots: the terminal showed the Live Studio's stream failing in `json.dumps` with "Object of type bool is not JSON serializable".
