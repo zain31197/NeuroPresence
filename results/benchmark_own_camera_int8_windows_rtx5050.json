@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-02T01:21:38",
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "gpu": "NVIDIA GeForce RTX 5050",
+    "python": "3.12.0",
+    "torch": "2.11.0+cu128"
+  },
+  "code": {
+    "neuropresence": "d3d89b0+uncommitted",
+    "liveportrait": "9b294b3"
+  },
+  "manifest": "own_camera.json",
+  "max_frames_per_pair": 1680,
+  "targets": {
+    "fps": 24.0,
+    "render_ms": 42.0,
+    "end_to_end_ms": 150.0,
+    "vram_gb": 8.0,
+    "csim": 0.8
+  },
+  "summary": {
+    "pairs": 2,
+    "fps": 18.775,
+    "render_ms": 30.765,
+    "pipeline_ms": 53.265,
+    "peak_vram_gb": 1.16,
+    "csim_self_reenactment": 0.94,
+    "csim_real_video": 0.883,
+    "pose_error_deg": 5.03,
+    "pose_motion_deg": 7.09,
+    "expression_error": 0.031,
+    "expression_motion": 0.045,
+    "mouth_opening_correlation": 0.852,
+    "lag_frames": -0.22,
+    "warping_error_ratio": 0.334,
+    "jitter_ratio": 0.861
+  },
+  "notes": [
+    "pipeline_ms covers tracker, crop, motion, render and compose; it excludes camera capture and display.",
+    "peak_vram_gb is the drop in the card's free memory since the engine began loading, as the driver reports it, so it includes what TensorRT holds. Other programs on the GPU can shift it.",
+    "CSIM compares each output frame with the source image. A face that never moved would score 1.0, so read it together with the motion errors.",
+    "csim_real_video is the same CSIM measured on the real driving frames of the same person.",
+    "Pose and expression are read with MediaPipe from the driving and the output frame and compared as change since the first driven frame; *_motion is how much the driver itself moved.",
+    "lag_frames is positive when the output is late.",
+    "Ratios are output divided by real driving video; 1.0 means as steady as real video."
+  ],
+  "pairs": [
+    {
+      "name": "zain_self",
+      "kind": "self-reenactment",
+      "frames_driven": 1680,
+      "frames_fallback": 0,
+      "latency_ms": {
+        "tracker": {
+          "mean": 11.49,
+          "p95": 12.74,
+          "p99": 14.56
+        },
+        "motion": {
+          "mean": 6.35,
+          "p95": 7.1,
+          "p99": 8.49
+        },
+        "render": {
+          "mean": 30.79,
+          "p95": 32.36,
+          "p99": 33.12
+        },
+        "compose": {
+          "mean": 1.25,
+          "p95": 1.69,
+          "p99": 2.04
+        },
+        "total": {
+          "mean": 52.97,
+          "p95": 56.07,
+          "p99": 59.05
+        }
+      },
+      "fps": 18.88,
+      "peak_vram_gb": 1.16,
+      "csim": {
+        "mean": 0.94,
+        "min": 0.851,
+        "p05": 0.882,
+        "share_at_or_above_threshold": 1.0,
+        "threshold": 0.8,
+        "frames": 1680
+      },
+      "output_frames_without_one_face": 0,
+      "csim_real_video": {
+        "mean": 0.883,
+        "min": 0.749,
+        "p05": 0.792,
+        "share_at_or_above_threshold": 0.943,
+        "threshold": 0.8,
+        "frames": 1680
+      },
+      "motion": {
+        "pose_error_deg": 4.84,
+        "pose_motion_deg": 7.09,
+        "expression_error": 0.0231,
+        "expression_motion": 0.045,
+        "mouth_opening_correlation": 0.885,
+        "lag_frames": -0.15
+      },
+      "warping_error_x1000": {
+        "output": 0.0744,
+        "driving": 0.2138,
+        "ratio": 0.348
+      },
+      "jitter_percent_of_eye_span": {
+        "output": 0.7599,
+        "driving": 0.8353,
+        "ratio": 0.91
+      }
+    },
+    {
+      "name": "zain_enrolled_picture",
+      "kind": "cross-identity",
+      "frames_driven": 1680,
+      "frames_fallback": 0,
+      "latency_ms": {
+        "tracker": {
+          "mean": 11.34,
+          "p95": 12.77,
+          "p99": 13.85
+        },
+        "motion": {
+          "mean": 6.53,
+          "p95": 7.37,
+          "p99": 8.69
+        },
+        "render": {
+          "mean": 30.74,
+          "p95": 32.53,
+          "p99": 33.41
+        },
+        "compose": {
+          "mean": 1.47,
+          "p95": 1.83,
+          "p99": 2.3
+        },
+        "total": {
+          "mean": 53.56,
+          "p95": 57.04,
+          "p99": 59.32
+        }
+      },
+      "fps": 18.67,
+      "peak_vram_gb": 1.16,
+      "csim": {
+        "mean": 0.941,
+        "min": 0.825,
+        "p05": 0.877,
+        "share_at_or_above_threshold": 1.0,
+        "threshold": 0.8,
+        "frames": 1680
+      },
+      "output_frames_without_one_face": 0,
+      "motion": {
+        "pose_error_deg": 5.22,
+        "pose_motion_deg": 7.09,
+        "expression_error": 0.039,
+        "expression_motion": 0.045,
+        "mouth_opening_correlation": 0.819,
+        "lag_frames": -0.29
+      },
+      "warping_error_x1000": {
+        "output": 0.0684,
+        "driving": 0.2138,
+        "ratio": 0.32
+      },
+      "jitter_percent_of_eye_span": {
+        "output": 0.6777,
+        "driving": 0.8353,
+        "ratio": 0.811
+      }
+    }
+  ]
+}
