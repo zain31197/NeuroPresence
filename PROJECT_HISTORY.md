@@ -1129,6 +1129,25 @@ The report is 120 pages, the upper bound Zain set.
 - **Counts:** brought to commit `d3d89b0`: 607 tests, 85 commits.
 - **Length:** still 120 pages.
 
+### 7 December 2026: the camera opens in under a second
+
+**Found** by Zain: every session and every check waited a long time for the camera.
+
+**Measured** with the new `scripts/time_camera.py`, on Zain's PC with Camo as the webcam, 1280 x 720, three tries each, from the call to the first real frame:
+
+| How the camera is opened | First frame |
+|---|---|
+| Media Foundation, OpenCV's default on Windows (as before) | 25.2 to 26.4 s |
+| Media Foundation without hardware transforms | 0.92 to 0.94 s |
+| DirectShow | 2.6 s, frame rate not reported |
+| DirectShow asking for MJPG | 3.1 to 3.3 s |
+
+Each way gave 1280 x 720; both Media Foundation ways reported 30 frames a second.
+
+**Fixed.** The new `capture/backend.py` sets `OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS=0` on Windows. This happens when the package is imported, and again in `capture/camera.py`, before any camera opens. A value the user set is kept, and Linux is untouched. The camera is still opened afresh for each session, as before. So the opening time each session pays drops from about 26 s to under 1 s.
+
+**Checked.** Four new tests in `tests/test_capture.py`, and 611 tests pass.
+
 ### 2 December 2026: tremble on our own camera, Kubuntu, and the presentation
 
 **Head tremble on real footage, measured on the current build.** The benchmark was run again on Zain's own camera recording, with the 8 bit layers that raised tremble on the studio sample clips from 1.03 to 1.06. Results are in `results/benchmark_own_camera_int8_windows_rtx5050.json`, at commit `d3d89b0`, on the RTX 5050:

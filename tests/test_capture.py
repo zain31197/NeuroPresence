@@ -126,3 +126,43 @@ def test_first_frontal_frame_gives_up():
 
     assert first_frontal_frame(_Frames([_frame(255)] * 3), _PoseTracker()) is None  # stream ends
     assert first_frontal_frame(_Frames([_frame(60)] * 10), _PoseTracker(), max_frames=5) is None
+
+
+def test_on_windows_a_camera_opens_without_media_foundations_hardware_transforms(monkeypatch):
+    # With them, the camera took 25 s to open every time; without, 0.9 s to its first frame (capture/backend.py).
+    import neuropresence.capture.backend as backend
+
+    monkeypatch.delenv(backend.HW_TRANSFORMS, raising=False)
+    monkeypatch.setattr(backend.sys, "platform", "win32")
+    backend.open_cameras_quickly()
+    assert backend.os.environ[backend.HW_TRANSFORMS] == "0"
+
+
+def test_a_choice_the_user_made_about_hardware_transforms_is_kept(monkeypatch):
+    import neuropresence.capture.backend as backend
+
+    monkeypatch.setenv(backend.HW_TRANSFORMS, "1")
+    monkeypatch.setattr(backend.sys, "platform", "win32")
+    backend.open_cameras_quickly()
+    assert backend.os.environ[backend.HW_TRANSFORMS] == "1"
+
+
+def test_elsewhere_than_windows_the_camera_is_opened_as_before(monkeypatch):
+    import neuropresence.capture.backend as backend
+
+    monkeypatch.delenv(backend.HW_TRANSFORMS, raising=False)
+    monkeypatch.setattr(backend.sys, "platform", "linux")
+    backend.open_cameras_quickly()
+    assert backend.HW_TRANSFORMS not in backend.os.environ
+
+
+def test_importing_the_package_switches_the_transforms_off_before_any_camera_opens():
+    import os
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in os.environ.items() if k != "OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS"}
+    out = subprocess.run([sys.executable, "-c", "import os, neuropresence; "
+                          "print(os.environ.get('OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS'))"],
+                         capture_output=True, text=True, env=env, check=True).stdout.strip()
+    assert out == ("0" if sys.platform == "win32" else "None")

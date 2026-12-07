@@ -1,6 +1,10 @@
 """Stage 1 input: frames from a webcam or, for testing, a recorded video file."""
 
-import cv2
+from .backend import open_cameras_quickly
+
+open_cameras_quickly()  # before any camera is opened: 25 s to open on Windows otherwise (see backend.py)
+
+import cv2  # noqa: E402
 
 
 class FrameSourceError(RuntimeError):
