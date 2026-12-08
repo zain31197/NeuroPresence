@@ -1129,6 +1129,23 @@ The report is 120 pages, the upper bound Zain set.
 - **Counts:** brought to commit `d3d89b0`: 607 tests, 85 commits.
 - **Length:** still 120 pages.
 
+### 8 December 2026: a mouth stuck by a cover that was never there
+
+**Found** by Zain in a Google Meet call: while he presented his screen and talked, the picture's lips sometimes stuck.
+
+**Cause, from the session's own events.** In eleven minutes (session 19) the event list says "Your mouth is covered at the camera" six times, about every two minutes, with no hand near his mouth. The cover detector (`capture/cover.py`) compares how red the lips are against the cheeks with what it learned for this person in this light. A shared screen's colours on the face can move that reading. A cover then ends only when the reading comes back near the learned value, and that value does not follow the light during a cover. So the reading could stay away for good.
+
+While a cover lasts, the picture's mouth is held, and everything that corrects the mouth waits it out: the mouth watch, the lip anchoring and the neutral pose's refresh. Nothing put it right.
+
+**Fixed.**
+- A cover is now held at most `MAX_COVER_SECONDS` (8 s). After that the lips are learned afresh in the light there is now, and the mouth follows the camera again.
+- A hand really held longer than 8 s is learned as lips that cannot be told from the cheeks, so nothing is called covered and the mouth follows the camera, as before covers were detected. The real lips are learned again once the hand goes.
+- The event list says when this happens.
+
+**Checked.** Two new tests in `tests/test_cover.py`. One is a change of light taken for a cover, which fails on the old code. The other is a real cover up to its limit, then the next cover still found. 613 tests pass.
+
+**Not changed:** a change of light can still be taken for a cover for up to 8 s. Making that rarer needs recordings of the light changing on a face, which we do not have yet.
+
 ### 7 December 2026: the camera opens in under a second
 
 **Found** by Zain: every session and every check waited a long time for the camera.

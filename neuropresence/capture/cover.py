@@ -40,6 +40,16 @@ NOISE_MARGIN = 3.5  # ... and at least this many times the wander from it, so th
 UNCOVERED_BETWEEN = (0.55, 2.0)  # and one back within this is the mouth again
 FRAMES_TO_COVER = 4  # in a row: about a fifth of a second at 22 frames a second
 FRAMES_TO_UNCOVER = 6
+# A cover ends when the reading comes back near the baseline, and the baseline does not follow the light while the
+# mouth is covered. So when the light on the face changed instead (a shared screen's colours on the face, a lamp, a
+# turn of the head), the reading never came back and the mouth was taken as covered for good: the picture's mouth
+# was held still, and the mouth watch, the lip anchoring and the neutral pose's refresh all wait out a cover. In a
+# Google Meet call on 8 December 2026, Zain presenting his screen and talking, a cover was found six times in eleven
+# minutes with no hand near his mouth, and the picture's lips stuck. So a cover is held at most this long; then the
+# lips are learned afresh in the light there is now. A hand still there is learned as lips that cannot be told
+# from the cheeks, so nothing is called covered and the mouth follows the camera, as before covers were found, until
+# the hand goes and the real lips are learned again.
+MAX_COVER_SECONDS = 8.0
 
 
 def lip_redness(frame_bgr, landmarks):
@@ -92,7 +102,15 @@ class MouthCover:
         self._last_at = None
         self._run = 0
         self.covered = False
+        self._covered_since = None
         self.share = None  # the last reading as a share of the baseline
+        self.relearned = 0  # covers held past MAX_COVER_SECONDS, after which the lips were learned afresh
+
+    def _learn_afresh(self):
+        """Forget the baseline: the next readings make a new one, in the light there is now."""
+        self._learning.clear()
+        self.base = self.noise = None
+        self.covered, self._covered_since, self._run, self.share = False, None, 0, None
 
     @property
     def usable(self):
@@ -106,6 +124,9 @@ class MouthCover:
         reading = lip_redness(frame_bgr, landmarks)
         elapsed = 0.0 if self._last_at is None else min(max(at - self._last_at, 0.0), 0.5)
         self._last_at = at
+        if self.covered and at - self._covered_since >= MAX_COVER_SECONDS:
+            self.relearned += 1  # the light changed, most likely, not a hand held this long (see MAX_COVER_SECONDS)
+            self._learn_afresh()
         if reading is None:
             return self.covered
         if not self.usable:
@@ -129,6 +150,7 @@ class MouthCover:
         self._run = self._run + 1 if against else 0
         if self._run >= (FRAMES_TO_UNCOVER if self.covered else FRAMES_TO_COVER):
             self.covered, self._run = not self.covered, 0
+            self._covered_since = at if self.covered else None
         if not self.covered and not far and elapsed > 0.0:
             # The light changes slowly, and the baseline follows it; the wander is kept up to date with it, each
             # reading counted at most three times the wander so far, so that one odd frame does not swell it.

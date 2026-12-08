@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 from ..capture import TrackStatus
+from ..capture.cover import MAX_COVER_SECONDS
 from ..capture.crop import square_face_crop
 from ..consent import liveness
 from ..consent.disclosure import mark
@@ -170,6 +171,7 @@ class LiveSession:
         self._cycle_seconds = 0.0  # how long from one frame drawn to the next: the drawing, or the pace if longer
         self.mouth, self._mouth_lock = MouthWatch(), threading.Lock()  # does the output's mouth follow the person's?
         self._covered_before, self._covered_said = False, float("-inf")  # the last frame's cover, and when it was said
+        self._relearned_said = 0  # covers held past their limit, already said in the event list (capture/cover.py)
         self._engine = None  # the engine drawing this session, for a repair of its neutral mouth
         # The longest time between two frames, kept with the figures (each two seconds) and in the log (each thirty).
         self._last_finished, self._longest_gap, self._longest_logged = None, 0.0, 0.0
@@ -663,7 +665,7 @@ class LiveSession:
             if track.ok and self.uses_enrolment and not self.voice:
                 with self._mouth_lock:  # a covered mouth says nothing of whether the lips move
                     self.mouth.camera(finished, None if result.mouth_covered else lip_gap(track))
-            self._say_covered(result.mouth_covered, finished)
+            self._say_covered(result.mouth_covered, finished, getattr(pipeline.cover, "relearned", 0))
             # Tracked even while the still picture is shown, so the identity monitor can tell when to resume.
             resting = track.ok and at_rest(track) and not result.mouth_covered
             self.resting_since = (self.resting_since or finished) if resting else None
@@ -679,8 +681,14 @@ class LiveSession:
                 self._frame_made()
                 self._tracking = tracking
 
-    def _say_covered(self, covered, now):
-        """Say in the event list when the mouth is first found covered, at most once every COVER_SAID_SECONDS."""
+    def _say_covered(self, covered, now, relearned=0):
+        """Say in the event list when the mouth is first found covered, at most once every COVER_SAID_SECONDS, and
+        when a cover held past its limit made the lips be learned afresh."""
+        if relearned > self._relearned_said:
+            self._relearned_said = relearned
+            self._rt.events.add("info", "The mouth was taken as covered for longer than "
+                                         f"{MAX_COVER_SECONDS:.0f} s, most likely a change of light. Your lips are read "
+                                         "afresh, and the picture's mouth follows yours again.")
         if covered and not self._covered_before and now - self._covered_said >= COVER_SAID_SECONDS:
             self._covered_said = now
             self._rt.events.add("info", "Your mouth is covered at the camera. The picture's mouth is held closed until "

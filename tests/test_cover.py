@@ -203,3 +203,36 @@ def test_the_switch_is_on_by_default(key):
     from neuropresence.server.features import FeatureSet
 
     assert FeatureSet().enabled(key)
+
+
+def feed_for(detector, frame, seconds, start):
+    """Frames at 22 a second for this long; what the detector said for each."""
+    return [detector.update(frame, mesh(), start + i / 22) for i in range(int(seconds * 22))]
+
+
+def test_a_change_of_light_taken_for_a_cover_does_not_hold_the_mouth_for_good():
+    """8 December 2026: presenting a screen in Meet, the light on the face changed, the lips read far from what was
+    learned and never came back near it, and the picture's mouth stuck. Now the lips are learned afresh."""
+    detector = MouthCover()
+    feed(detector, picture(), cover_module.LEARN_FRAMES + 10)
+    dimmer = picture(lips=(128, 140, 200))  # the same lips in another light: far less red against the cheeks
+    share = lip_redness(dimmer, mesh()) / detector.base
+    assert share < cover_module.COVERED_BELOW and lip_redness(dimmer, mesh()) >= cover_module.LEAST_CONTRAST
+    said = feed_for(detector, dimmer, cover_module.MAX_COVER_SECONDS + 3, start=2.0)
+    assert True in said  # taken for a cover at first ...
+    assert said[-1] is False and detector.relearned == 1  # ... but not for longer than MAX_COVER_SECONDS
+    assert detector.usable  # the lips learned again, in the new light
+    assert feed_for(detector, dimmer, 5, start=20.0) == [False] * (5 * 22)  # and followed from then on
+
+
+def test_a_real_cover_is_held_up_to_its_limit_and_the_lips_are_found_again_after_it():
+    detector = MouthCover()
+    feed(detector, picture(), cover_module.LEARN_FRAMES + 10)
+    said = feed_for(detector, picture(covered=True), cover_module.MAX_COVER_SECONDS - 1, start=2.0)
+    assert said[-1] is True and detector.relearned == 0  # a hand held for a few seconds is a cover throughout
+    said = feed_for(detector, picture(covered=True), 4, start=2.0 + cover_module.MAX_COVER_SECONDS - 1)
+    assert said[-1] is False and not detector.usable  # a hand held longer: no lips to tell it from, nothing called
+    feed_for(detector, picture(), 2, start=20.0)  # the hand goes
+    assert detector.usable and detector.covered is False
+    said = feed(detector, picture(covered=True), 10, start=23.0)
+    assert True in said  # and the next cover is found again
