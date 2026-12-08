@@ -1129,6 +1129,31 @@ The report is 120 pages, the upper bound Zain set.
 - **Counts:** brought to commit `d3d89b0`: 607 tests, 85 commits.
 - **Length:** still 120 pages.
 
+### 9 December 2026: a calmer nod, and the "opposite" picture in Meet
+
+**Reported** by Zain with a screen recording (`ai_reenacment_opposite.mp4`, not in git): the reenacted picture looked opposite in the meeting, and moved too much up and down.
+
+**Opposite.** In the Live Studio part of the recording, the head angles of the camera and of the output were tracked on 295 frames. The turn follows him with the same sign (correlation +0.99), and the tilt too (+0.95). So the reenactment is not mirrored. What looks opposite is Meet's own preview, which mirrors the user's video, mark included; the other people see it the right way round. Nothing to change in the code.
+
+**Up and down.** First the cause was looked for on his camera recording (`data/recordings/zain.avi`, 900 frames, his enrolled picture). The picture's nod followed the motion network's reading closely (correlation 0.97), and that reading followed his own nod only loosely (0.64). Two changes were tried and measured, and both were dropped:
+
+| Change tried | Extra nod not from him | Result |
+|---|---|---|
+| As before | 3.25 degrees | |
+| Each angle added on its own axis, instead of one combined rotation | 3.27 degrees | No better |
+| The nod taken from MediaPipe instead of the network | 3.43 degrees | No better, and jumpier: 0.39 against 0.29 degrees a frame |
+
+In the Meet part of his recording, the picture's head moved only 6 to 8 pixels and about 1 degree up and down while he was still. So the picture does not nod by itself: it copies his nods at full size, and a full-size nod looks too large on a body that stays still.
+
+**Fixed.** `NOD_GAIN = 0.7` in `reenactment/engine.py`: inside the natural range the picture nods 70% as far as the person. The turn and the tilt are unchanged. On the same 900 frames:
+- the picture's up-and-down spread went from 4.63 to 3.51 degrees;
+- the turn (4.76) and the tilt (4.63) are as they were;
+- frame-to-frame nodding went from 0.29 to 0.27 degrees.
+
+A side-by-side video, camera, before and after, is `nod_before_after.mp4` (not in git).
+
+**Checked.** A new test in `tests/test_reenactment.py`: the nod is scaled, the turn and the tilt are not, and the natural range still holds. 614 tests pass.
+
 ### 8 December 2026: a mouth stuck by a cover that was never there
 
 **Found** by Zain in a Google Meet call: while he presented his screen and talked, the picture's lips sometimes stuck.

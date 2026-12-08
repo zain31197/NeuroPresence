@@ -37,6 +37,13 @@ KEYPOINT_BETA = 400.0  # speeds are in keypoint units per second, which are smal
 # and 18 of turn; the face stretches from 20 degrees of nod and is distorted at 30 to 45. Movement
 # is followed exactly up to the first number, then eases toward the second, which it never passes.
 POSE_RANGE_DEG = {"pitch": (8.0, 15.0), "yaw": (12.0, 22.0), "roll": (8.0, 15.0)}
+# The nod (pitch) the picture makes, as a share of the person's, inside the natural range. Only the head moves in the
+# picture, on a body that stays still, so a nod drawn as large as the person's looks too large: in a Meet call on 8
+# December 2026 Zain found the picture "moving too much up and down". Measured on his own recording (900 frames, his
+# enrolled picture), the picture did not nod on its own: it followed his nods at full size. The turn to the side and
+# the tilt keep the person's size. (Set after the measurement in PROJECT_HISTORY.md, 9 December 2026.)
+NOD_GAIN = 0.7
+
 SCALE_RANGE = (0.03, 0.07)  # the same for the size of the head: it does not grow or shrink against the body
 
 # A posture is not a gesture. A nod or a turn should show; leaning back in the chair and staying
@@ -115,6 +122,13 @@ SOURCE_SHARPEN = 0.0
 MOUTH_SHARPEN = 1.0
 MOUTH_SHARPEN_SIGMA = 1.5  # pixels of the generator's 512 pixel output
 MOUTH_LANDMARKS = (48, 66, 90, 102)
+
+
+def limited_turn(axis, delta, pose_range_deg, nod_gain=1.0):
+    """How far the picture turns on one axis for the person's turn `delta` (degrees from the neutral pose): kept to
+    the natural range, and a nod (pitch) made `nod_gain` of the person's."""
+    turned = soft_limit(delta, *pose_range_deg[axis])
+    return turned * nod_gain if axis == "pitch" else turned
 
 
 def soft_limit(value, free, most):
@@ -211,6 +225,7 @@ class ReenactmentEngine:
         self._reference = None
         self.resting = False  # set by the pipeline for each frame: is the person at rest in it?
         self.lip_gain = LIP_GAIN
+        self.nod_gain = NOD_GAIN
         self.anchor_lips = False  # the picture's mouth is closed: closed lips at the camera are the same expression
         self.lips_closed = False  # set by the pipeline for each frame: are the lips closed in it?
         self.mouth_covered = False  # set by the pipeline for each frame: is the mouth covered at the camera?
@@ -696,7 +711,8 @@ class ReenactmentEngine:
 
         size = driving["scale"] / ref["info"]["scale"]
         if limit:
-            turned = {axis: ref["info"][axis] + soft_limit(driving[axis] - ref["info"][axis], *self.pose_range_deg[axis])
+            turned = {axis: ref["info"][axis] + limited_turn(axis, driving[axis] - ref["info"][axis],
+                                                             self.pose_range_deg, self.nod_gain)
                       for axis in self.pose_range_deg}
             rotation = self._rotation(turned["pitch"], turned["yaw"], turned["roll"])
             size = 1.0 + soft_limit(size - 1.0, *self.scale_range)

@@ -352,3 +352,22 @@ def test_closed_lips_bring_the_mouth_of_the_neutral_pose_to_how_it_reads_now():
     assert mouth_off() < 0.003
     assert float(engine._reference["info"]["exp"][:, others].mean()) == pytest.approx(-0.02)
     assert engine._reference["rotation"] == "kept"
+
+
+def test_the_picture_nods_less_than_the_person_but_turns_and_tilts_as_far():
+    """A nod drawn at full size looks too large on a body that stays still (NOD_GAIN, 9 December 2026)."""
+    import torch
+
+    from neuropresence.reenactment.engine import NOD_GAIN, POSE_RANGE_DEG, limited_turn
+
+    small = torch.tensor([[4.0]])  # inside every free range: only the gain acts
+    assert float(limited_turn("pitch", small, POSE_RANGE_DEG, NOD_GAIN)) == pytest.approx(4.0 * NOD_GAIN)
+    assert float(limited_turn("yaw", small, POSE_RANGE_DEG, NOD_GAIN)) == pytest.approx(4.0)
+    assert float(limited_turn("roll", small, POSE_RANGE_DEG, NOD_GAIN)) == pytest.approx(4.0)
+    assert 0.0 < NOD_GAIN < 1.0
+    # The natural range still holds: a nod far past it stays under the range's end, and smaller still with the gain.
+    far = torch.tensor([[60.0]])
+    assert float(limited_turn("pitch", far, POSE_RANGE_DEG, 1.0)) < POSE_RANGE_DEG["pitch"][1]
+    assert float(limited_turn("pitch", far, POSE_RANGE_DEG, NOD_GAIN)) < POSE_RANGE_DEG["pitch"][1] * NOD_GAIN + 1e-6
+    # Down as well as up.
+    assert float(limited_turn("pitch", -small, POSE_RANGE_DEG, NOD_GAIN)) == pytest.approx(-4.0 * NOD_GAIN)
